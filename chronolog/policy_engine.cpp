@@ -1,6 +1,7 @@
 #include "policy_engine.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <sstream>
 #include <utility>
 
@@ -64,8 +65,9 @@ void append_escaped_json_string(std::ostringstream& os, std::string_view s) {
 
 }  // namespace
 
-Decision PolicyEngine::process(const UnifiedEvent& event) {
+std::optional<Decision> PolicyEngine::process(const UnifiedEvent& event) {
   (void)event;
+  
   return std::nullopt;
 }
 

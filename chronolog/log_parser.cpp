@@ -2,7 +2,7 @@
 
 #include "third_party/rapidcsv.h"
 
-#include <rapidjson/document.h>
+#include "third_party/rapidjson/document.h"
 
 #include <algorithm>
 #include <cctype>

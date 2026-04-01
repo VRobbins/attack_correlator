@@ -18,7 +18,7 @@ class PolicyEngine {
   PolicyEngine() = default;
 
   // Updates internal state from `event` and optionally returns a new decision.
-  Decision process(const UnifiedEvent& event);
+  std::optional<Decision> process(const UnifiedEvent& event);
 
   // Fixed-window per-IP limiter: returns true if allowed and records the hit.
   bool rate_limit_allow(const std::string& ip_addr, std::chrono::system_clock::time_point t);
