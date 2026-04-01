@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <ctime>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -69,6 +70,25 @@ std::string json_escape(std::string_view s) {
 
 }  // namespace
 
+std::chrono::system_clock::time_point parse_timestamp_iso_utc(const std::string& s) {
+  int y{}, mo{}, d{}, h{}, mi{}, se{};
+  if (std::sscanf(s.c_str(), "%d-%d-%dT%d:%d:%dZ", &y, &mo, &d, &h, &mi, &se) != 6) {
+    throw std::runtime_error("parse_timestamp_iso_utc: invalid format: " + s);
+  }
+  std::tm tm{};
+  tm.tm_year = y - 1900;
+  tm.tm_mon = mo - 1;
+  tm.tm_mday = d;
+  tm.tm_hour = h;
+  tm.tm_min = mi;
+  tm.tm_sec = se;
+  std::time_t t = timegm(&tm);
+  if (t == static_cast<std::time_t>(-1)) {
+    throw std::runtime_error("parse_timestamp_iso_utc: invalid date: " + s);
+  }
+  return std::chrono::system_clock::from_time_t(t);
+}
+
 // Parses auth.log via rapidcsv: first row is the header; column names match UnifiedEvent fields.
 std::vector<UnifiedEvent> parse_auth_log(const std::string& path) {
   try {
@@ -85,6 +105,7 @@ std::vector<UnifiedEvent> parse_auth_log(const std::string& path) {
       e.ip_address = doc.GetCell<std::string>("ip_address", i);
       e.status = doc.GetCell<std::string>("status", i);
       e.session_id = doc.GetCell<std::string>("session_id", i);
+      e.time = parse_timestamp_iso_utc(e.timestamp);
       e.source = LogSource::kAuth;
       e.sequence = static_cast<int>(i);
       events.push_back(std::move(e));
@@ -120,7 +141,14 @@ std::vector<UnifiedEvent> parse_security_log(const std::string& path) {
     e.ip_address = rj_str(doc, "ip_address");
     e.source = LogSource::kSecurity;
     e.sequence = seq++;
-    if (!e.timestamp.empty()) events.push_back(std::move(e));
+    if (!e.timestamp.empty()) {
+      try {
+        e.time = parse_timestamp_iso_utc(e.timestamp);
+      } catch (const std::exception&) {
+        continue;
+      }
+      events.push_back(std::move(e));
+    }
   }
   return events;
 }
@@ -136,7 +164,7 @@ std::vector<UnifiedEvent> merge_chronological(std::vector<UnifiedEvent> auth_eve
              std::make_move_iterator(security_events.end()));
 
   std::sort(all.begin(), all.end(), [](const UnifiedEvent& a, const UnifiedEvent& b) {
-    if (a.timestamp != b.timestamp) return a.timestamp < b.timestamp;
+    if (a.time != b.time) return a.time < b.time;
     if (a.source != b.source) return static_cast<int>(a.source) < static_cast<int>(b.source);
     return a.sequence < b.sequence;
   });

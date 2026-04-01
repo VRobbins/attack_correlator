@@ -1,4 +1,5 @@
 #include "policy_engine.hpp"
+#include "Decision.h"
 
 #include <cstddef>
 #include <optional>
@@ -67,7 +68,15 @@ void append_escaped_json_string(std::ostringstream& os, std::string_view s) {
 
 std::optional<Decision> PolicyEngine::process(const UnifiedEvent& event) {
   (void)event;
-  
+  bool rl_allow = rate_limit_allow(event.ip_address, event.time);
+  if(!rl_allow) {
+    Decision ret{
+      .severity=Severity::LOW,
+      .action=Action::BLOCK,
+      .reason="Rate Limit Reached!"
+    };
+    return ret;
+  }
   return std::nullopt;
 }
 

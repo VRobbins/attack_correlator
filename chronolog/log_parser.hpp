@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -11,7 +12,8 @@ enum class LogSource { kAuth, kSecurity };
 
 // One normalized event for the merged timeline (not collapsed: one struct per input row).
 struct UnifiedEvent {
-  std::string timestamp;  // ISO-8601 from the source log, used for global sort
+  std::string timestamp;  // ISO-8601 from the source log (e.g. ...Z)
+  std::chrono::system_clock::time_point time;  // parsed UTC; merge_chronological sorts by this
   LogSource source{};
   int sequence{};  // line index within that file; breaks ties with source (auth before security)
 
@@ -39,5 +41,8 @@ std::vector<UnifiedEvent> merge_chronological(std::vector<UnifiedEvent> auth_eve
 
 // Serializes one event as a single JSON object (newline not included; use for NDJSON output).
 std::string to_ndjson_line(const UnifiedEvent& e);
+
+// Parses ISO-8601 UTC timestamps like "2024-01-15T10:00:00Z" into a system_clock time_point.
+std::chrono::system_clock::time_point parse_timestamp_iso_utc(const std::string& s);
 
 }  // namespace chronolog

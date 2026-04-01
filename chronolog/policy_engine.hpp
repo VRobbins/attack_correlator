@@ -15,7 +15,10 @@ namespace chronolog {
 // Stateful IPS / rate-limit hook: call once per merged event in time order.
 class PolicyEngine {
  public:
-  PolicyEngine() = default;
+  PolicyEngine(std::chrono::seconds input_rate_limit_window, std::size_t input_rate_limit_count) {
+    rate_limit_window=input_rate_limit_window;
+    rate_limit_count=input_rate_limit_count;
+  }
 
   // Updates internal state from `event` and optionally returns a new decision.
   std::optional<Decision> process(const UnifiedEvent& event);
