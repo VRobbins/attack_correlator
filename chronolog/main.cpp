@@ -2,6 +2,7 @@
 #include "log_parser.hpp"
 #include "policy_engine.hpp"
 
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -38,7 +39,7 @@ int main(int argc, char** argv) {
     auto sec = chronolog::parse_security_log(sec_path);
     auto merged = chronolog::merge_chronological(std::move(auth), std::move(sec));
 
-    chronolog::PolicyEngine policy;
+    chronolog::PolicyEngine policy(std::chrono::seconds{10}, 4);
 
     // One JSON object per line (NDJSON) for downstream pipelines; optional policy decisions on stderr.
     for (const auto& e : merged) {
